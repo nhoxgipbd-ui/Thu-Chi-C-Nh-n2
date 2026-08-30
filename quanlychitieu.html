@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản Lý Thu Chi Cá Nhân - Cơ Điện Lạnh Thanh Tâm Hiếu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-100 p-4 max-w-md mx-auto min-h-screen text-slate-800">
+
+  <!-- HEADER LOGO VECTOR NATIVE (100% HIỂN THỊ ĐẸP, KHÔNG LỖI) -->
+  <div class="bg-slate-900 text-white p-4 rounded-2xl shadow-lg mb-4 border border-slate-800 flex items-center gap-3.5">
+    <div class="w-16 h-16 flex-shrink-0 bg-slate-950 rounded-xl p-1 border border-sky-500/30 flex items-center justify-center shadow-inner">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" class="w-full h-full">
+        <defs>
+          <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#0284c7"/>
+          </linearGradient>
+          <linearGradient id="brightCyan" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#00f2fe"/>
+            <stop offset="100%" stop-color="#4facfe"/>
+          </linearGradient>
+        </defs>
+        <circle cx="250" cy="220" r="180" fill="#1e3a8a" stroke="url(#cyanGrad)" stroke-width="12"/>
+        <circle cx="250" cy="220" r="160" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="10 8" opacity="0.6"/>
+        <g stroke="url(#brightCyan)" stroke-width="10" stroke-linecap="round" fill="none">
+          <line x1="250" y1="70" x2="250" y2="370"/>
+          <line x1="120" y1="145" x2="380" y2="295"/>
+          <line x1="120" y1="295" x2="380" y2="145"/>
+          <path d="M 225,95 L 250,75 L 275,95 M 225,345 L 250,365 L 275,345"/>
+          <path d="M 135,165 L 135,135 L 165,150 M 335,290 L 365,305 L 365,275"/>
+          <path d="M 135,275 L 135,305 L 165,290 M 335,150 L 365,135 L 365,165"/>
+        </g>
+        <circle cx="250" cy="220" r="60" fill="#0f172a" stroke="#ffffff" stroke-width="6"/>
+        <text x="250" y="234" font-family="'Inter', sans-serif" font-weight="900" font-size="40" fill="#00f2fe" text-anchor="middle">TTH</text>
+        <rect x="60" y="390" width="380" height="70" rx="16" fill="url(#cyanGrad)"/>
+        <text x="250" y="435" font-family="'Inter', sans-serif" font-weight="900" font-size="30" fill="#ffffff" text-anchor="middle" letter-spacing="1">THANH TÂM HIẾU</text>
+      </svg>
+    </div>
+    <div class="flex-1 min-w-0">
+      <h1 class="text-base font-extrabold text-white leading-tight">Quản Lý Thu Chi Cá Nhân</h1>
+      <p class="text-[11px] font-bold text-sky-400 tracking-wider uppercase mt-0.5">Cơ Điện Lạnh Thanh Tâm Hiếu</p>
+      <p class="text-[9px] text-slate-400 font-medium mt-0.5">Chuẩn lạnh • Chuẩn kỹ thuật</p>
+    </div>
+  </div>
+
+  <!-- BẢNG THỐNG KÊ TỔNG QUAN -->
+  <div class="bg-white p-4 rounded-2xl shadow-sm mb-4 border border-slate-200">
+    <div class="bg-gradient-to-br from-slate-900 to-blue-950 p-4 rounded-xl text-center mb-4 text-white shadow-inner border border-slate-800">
+      <span class="text-[11px] font-semibold text-sky-300 block tracking-wider uppercase">Tồn Quỹ Thực Tế</span>
+      <span id="txtBalance" class="text-2xl font-black tracking-tight mt-0.5 block text-white">0 ₫</span>
+    </div>
+    
+    <div class="w-full flex flex-col items-center justify-center my-1">
+      <canvas id="expenseChart" width="180" height="180"></canvas>
+      <div id="chartLegend" class="flex flex-wrap justify-center gap-2 mt-3 text-[11px]"></div>
+    </div>
+  </div>
+
+  <!-- QUẢN LÝ HẠNG MỤC -->
+  <div class="bg-white p-4 rounded-2xl shadow-sm mb-4 border border-slate-200">
+    <div class="flex justify-between items-center mb-2">
+      <h2 class="font-bold text-xs uppercase tracking-wider text-slate-500">Hạng Mục Chi Phí</h2>
+      <button type="button" id="btnToggleCat" class="text-xs text-sky-600 font-bold hover:underline">+ Tùy Chỉnh Hạng Mục</button>
+    </div>
+
+    <div id="categoryManagerBox" class="hidden bg-slate-50 p-3 rounded-xl mb-3 border border-slate-200">
+      <div class="flex gap-2 mb-2">
+        <input type="text" id="newCategoryInput" placeholder="Tên hạng mục mới..." class="flex-1 p-2 border border-slate-200 rounded-lg text-xs bg-white outline-none focus:border-sky-500">
+        <button type="button" id="btnAddCat" class="bg-slate-900 text-white px-3 py-2 rounded-lg font-bold text-xs shadow-sm">Thêm</button>
+      </div>
+      <div id="categoryListTags" class="flex flex-wrap gap-1.5 pt-1"></div>
+    </div>
+  </div>
+
+  <!-- KHU VỰC NHẬP LIỆU (CÓ TÙY CHỈNH NGÀY GIỜ) -->
+  <div class="bg-white p-4 rounded-2xl shadow-sm mb-4 border border-slate-200">
+    <h2 id="formTitle" class="font-bold text-xs uppercase tracking-wider text-slate-500 mb-3">Thêm Giao Dịch Mới</h2>
+    <div class="space-y-3">
+      <input type="hidden" id="txId" value="">
+      
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="btnThu" class="py-2.5 rounded-xl font-bold text-xs border border-emerald-600 bg-emerald-600 text-white shadow-sm transition-all">
+          + THU TIỀN
+        </button>
+        <button type="button" id="btnChi" class="py-2.5 rounded-xl font-bold text-xs border border-slate-200 text-slate-600 bg-slate-50 transition-all">
+          - CHI TIỀN
+        </button>
+      </div>
+
+      <!-- Ô chọn Ngày & Giờ giao dịch -->
+      <div>
+        <label class="text-xs font-semibold text-slate-600">Thời gian thu / chi</label>
+        <input type="datetime-local" id="txDateTime" class="w-full p-2.5 border border-slate-200 rounded-xl text-xs mt-1 bg-slate-50 outline-none focus:border-sky-500 text-slate-700 font-medium">
+      </div>
+
+      <div id="categoryBox" class="hidden">
+        <label class="text-xs font-semibold text-slate-600">Hạng mục chi</label>
+        <select id="category" class="w-full p-2.5 border border-slate-200 rounded-xl text-xs mt-1 bg-slate-50 outline-none focus:border-sky-500"></select>
+      </div>
+
+      <div>
+        <label class="text-xs font-semibold text-slate-600">Số tiền (VNĐ)</label>
+        <input type="number" id="amount" placeholder="Nhập số tiền..." class="w-full p-2.5 border border-slate-200 rounded-xl text-xs mt-1 bg-slate-50 outline-none focus:border-sky-500">
+      </div>
+
+      <div>
+        <label class="text-xs font-semibold text-slate-600">Ghi chú</label>
+        <input type="text" id="note" placeholder="VD: Mua vật tư, Tiền xăng..." class="w-full p-2.5 border border-slate-200 rounded-xl text-xs mt-1 bg-slate-50 outline-none focus:border-sky-500">
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="btnSaveTx" class="flex-1 bg-slate-900 text-white py-3 rounded-xl font-bold text-xs shadow-md hover:bg-slate-800 transition-all">
+          LƯU GIAO DỊCH
+        </button>
+        <button type="button" id="btnCancel" class="hidden bg-slate-100 text-slate-600 px-4 py-3 rounded-xl text-xs font-semibold border border-slate-200">
+          Hủy
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NÚT XUẤT FILE FILE & XÓA DỮ LIỆU -->
+  <div class="bg-white p-3 rounded-2xl shadow-sm mb-4 border border-slate-200 flex gap-2">
+    <button type="button" id="btnExport" class="flex-1 bg-emerald-700 text-white py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm active:bg-emerald-800">
+      📊 Xuất Excel chuẩn WPS (.csv)
+    </button>
+    <button type="button" id="btnClear" class="bg-rose-50 text-rose-600 px-3 py-2.5 rounded-xl font-bold text-xs border border-rose-100 active:bg-rose-100">
+      Xóa Tất Cả
+    </button>
+  </div>
+
+  <!-- LỊCH SỬ GIAO DỊCH -->
+  <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+    <h2 class="font-bold text-xs uppercase tracking-wider text-slate-500 mb-3">Lịch Sử Giao Dịch</h2>
+    <div id="historyList" class="space-y-2 text-sm max-h-80 overflow-y-auto">
+      <p class="text-center text-xs text-slate-400 py-4">Chưa có giao dịch nào...</p>
+    </div>
+  </div>
+
+  <!-- XỬ LÝ LOGIC JAVASCRIPT -->
+  <script>
+    var currentType = 'thu';
+    var categories = [
+      { id: 'vat_tu', name: '🔧 Vật Tư & Thiết Bị' },
+      { id: 'an_uong', name: '🍔 Ăn Uống & Cà Phê' },
+      { id: 'xang_xe', name: '⛽ Xăng Xe & Đi Lại' }
+    ];
+    var transactions = [];
+
+    try {
+      var savedCat = localStorage.getItem('tth_cat_v6');
+      if (savedCat) categories = JSON.parse(savedCat);
+      var savedTx = localStorage.getItem('tth_tx_v6');
+      if (savedTx) transactions = JSON.parse(savedTx);
+    } catch(e) {}
+
+    window.onload = function() {
+      document.getElementById('btnThu').onclick = function() { setType('thu'); };
+      document.getElementById('btnChi').onclick = function() { setType('chi'); };
+      document.getElementById('btnSaveTx').onclick = saveTransaction;
+      document.getElementById('btnCancel').onclick = resetForm;
+      document.getElementById('btnToggleCat').onclick = function() {
+        document.getElementById('categoryManagerBox').classList.toggle('hidden');
+      };
+      document.getElementById('btnAddCat').onclick = addCategory;
+      document.getElementById('btnExport').onclick = exportToWPS;
+      document.getElementById('btnClear').onclick = clearAllData;
+
+      // Đặt ngày giờ mặc định là thời điểm hiện tại
+      setCurrentDateTimeInput();
+
+      renderCategories();
+      renderData();
+    };
+
+    // Hàm đặt thời gian hiện tại vào ô input datetime-local
+    function setCurrentDateTimeInput(dateObj) {
+      var d = dateObj ? new Date(dateObj) : new Date();
+      var year = d.getFullYear();
+      var month = (d.getMonth() + 1 < 10 ? '0' : '') + (d.getMonth() + 1);
+      var day = (d.getDate() < 10 ? '0' : '') + d.getDate();
+      var hours = (d.getHours() < 10 ? '0' : '') + d.getHours();
+      var minutes = (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+      
+      document.getElementById('txDateTime').value = year + '-' + month + '-' + day + 'T' + hours + ':' + minutes;
+    }
+
+    // Chuyển đổi định dạng ISO datetime-local sang chuỗi hiển thị HH:mm - dd/mm/yyyy
+    function formatDateTimeDisplay(isoString) {
+      if (!isoString) return '';
+      var d = new Date(isoString);
+      if (isNaN(d.getTime())) return isoString;
+
+      var day = (d.getDate() < 10 ? '0' : '') + d.getDate();
+      var month = (d.getMonth() + 1 < 10 ? '0' : '') + (d.getMonth() + 1);
+      var year = d.getFullYear();
+      var hours = (d.getHours() < 10 ? '0' : '') + d.getHours();
+      var minutes = (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+
+      return hours + ':' + minutes + ' - ' + day + '/' + month + '/' + year;
+    }
+
+    function setType(type) {
+      currentType = type;
+      var btnThu = document.getElementById('btnThu');
+      var btnChi = document.getElementById('btnChi');
+      var categoryBox = document.getElementById('categoryBox');
+
+      if (type === 'thu') {
+        btnThu.className = "py-2.5 rounded-xl font-bold text-xs border border-emerald-600 bg-emerald-600 text-white shadow-sm transition-all";
+        btnChi.className = "py-2.5 rounded-xl font-bold text-xs border border-slate-200 text-slate-600 bg-slate-50 transition-all";
+        categoryBox.classList.add('hidden');
+      } else {
+        btnChi.className = "py-2.5 rounded-xl font-bold text-xs border border-rose-600 bg-rose-600 text-white shadow-sm transition-all";
+        btnThu.className = "py-2.5 rounded-xl font-bold text-xs border border-slate-200 text-slate-600 bg-slate-50 transition-all";
+        categoryBox.classList.remove('hidden');
+      }
+    }
+
+    function renderCategories() {
+      var categorySelect = document.getElementById('category');
+      var categoryListTags = document.getElementById('categoryListTags');
+      
+      categorySelect.innerHTML = '';
+      categoryListTags.innerHTML = '';
+
+      for (var i = 0; i < categories.length; i++) {
+        var cat = categories[i];
+        categorySelect.innerHTML += '<option value="' + cat.id + '">' + cat.name + '</option>';
+        categoryListTags.innerHTML += 
+          '<span class="inline-flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-slate-200 text-[11px] font-medium text-slate-700">' +
+            cat.name +
+            '<button type="button" onclick="deleteCategory(' + i + ')" class="text-rose-500 font-bold ml-1">×</button>' +
+          '</span>';
+      }
+
+      try { localStorage.setItem('tth_cat_v6', JSON.stringify(categories)); } catch(e){}
+    }
+
+    function addCategory() {
+      var input = document.getElementById('newCategoryInput');
+      var name = input.value.trim();
+      if (!name) return;
+
+      var id = 'cat_' + Date.now();
+      categories.push({ id: id, name: name });
+      input.value = '';
+      renderCategories();
+    }
+
+    function deleteCategory(index) {
+      if (categories.length <= 1) {
+        alert("Cần giữ lại ít nhất 1 hạng mục!");
+        return;
+      }
+      categories.splice(index, 1);
+      renderCategories();
+    }
+
+    function saveTransaction() {
+      var id = document.getElementById('txId').value;
+      var amountVal = document.getElementById('amount').value;
+      var amount = parseFloat(amountVal);
+      var note = document.getElementById('note').value.trim();
+      var datetimeVal = document.getElementById('txDateTime').value;
+      var category = currentType === 'thu' ? 'khac' : document.getElementById('category').value;
+
+      if (!amountVal || isNaN(amount) || amount <= 0) {
+        alert("Vui lòng nhập số tiền hợp lệ!");
+        return;
+      }
+
+      if (!datetimeVal) {
+        alert("Vui lòng chọn ngày giờ giao dịch!");
+        return;
+      }
+
+      var itemData = { 
+        type: currentType, 
+        category: category, 
+        amount: amount, 
+        note: note, 
+        datetime: datetimeVal 
+      };
+
+      if (id !== '') {
+        transactions[parseInt(id)] = itemData;
+      } else {
+        transactions.push(itemData);
+      }
+
+      try { localStorage.setItem('tth_tx_v6', JSON.stringify(transactions)); } catch(e){}
+
+      resetForm();
+      renderData();
+    }
+
+    function renderData() {
+      var totalThu = 0;
+      var categoryTotals = {};
+      
+      for (var i = 0; i < categories.length; i++) {
+        categoryTotals[categories[i].id] = 0;
+      }
+
+      var historyList = document.getElementById('historyList');
+      historyList.innerHTML = '';
+
+      if (transactions.length === 0) {
+        historyList.innerHTML = '<p class="text-center text-xs text-slate-400 py-4">Chưa có giao dịch nào...</p>';
+        document.getElementById('txtBalance').innerText = '0 ₫';
+        drawCanvasChart({});
+        return;
+      }
+
+      // Sắp xếp giao dịch mới nhất lên đầu
+      for (var j = transactions.length - 1; j >= 0; j--) {
+        var item = transactions[j];
+        if (item.type === 'thu') {
+          totalThu += item.amount;
+        } else {
+          if (categoryTotals[item.category] !== undefined) {
+            categoryTotals[item.category] += item.amount;
+          } else {
+            categoryTotals[item.category] = item.amount;
+          }
+        }
+
+        var isThu = item.type === 'thu';
+        var catObj = null;
+        for (var k = 0; k < categories.length; k++) {
+          if (categories[k].id === item.category) catObj = categories[k];
+        }
+        var catText = catObj ? catObj.name : 'Chi phí';
+        var dateText = formatDateTimeDisplay(item.datetime || item.date);
+
+        historyList.innerHTML += 
+          '<div class="flex justify-between items-center p-3 bg-slate-50 rounded-xl border border-slate-100">' +
+            '<div>' +
+              '<div class="font-bold ' + (isThu ? 'text-emerald-600' : 'text-rose-600') + ' text-base">' +
+                (isThu ? '+' : '-') + ' ' + formatVND(item.amount) +
+              '</div>' +
+              '<div class="text-xs text-slate-600 mt-0.5 font-medium">' + (isThu ? '💰 Thu nhập' : catText) + (item.note ? ' • ' + item.note : '') + '</div>' +
+              '<div class="text-[10px] font-semibold text-slate-400 mt-0.5">📅 ' + dateText + '</div>' +
+            '</div>' +
+            '<div class="flex gap-2 text-xs font-semibold">' +
+              '<button type="button" onclick="editTx(' + j + ')" class="text-sky-600 px-2.5 py-1 bg-sky-50 rounded-lg">Sửa</button>' +
+              '<button type="button" onclick="deleteTx(' + j + ')" class="text-rose-600 px-2.5 py-1 bg-rose-50 rounded-lg">Xóa</button>' +
+            '</div>' +
+          '</div>';
+      }
+
+      var totalChi = 0;
+      for (var key in categoryTotals) {
+        totalChi += categoryTotals[key];
+      }
+
+      document.getElementById('txtBalance').innerText = formatVND(totalThu - totalChi);
+      drawCanvasChart(categoryTotals);
+    }
+
+    function editTx(index) {
+      var item = transactions[index];
+      document.getElementById('txId').value = index;
+      setType(item.type);
+
+      if (item.type === 'chi') {
+        document.getElementById('category').value = item.category;
+      }
+
+      document.getElementById('amount').value = item.amount;
+      document.getElementById('note').value = item.note;
+      
+      if (item.datetime) {
+        document.getElementById('txDateTime').value = item.datetime;
+      }
+
+      document.getElementById('formTitle').innerText = "Chỉnh Sửa Giao Dịch";
+      document.getElementById('btnCancel').classList.remove('hidden');
+    }
+
+    function deleteTx(index) {
+      if (confirm('Bạn có chắc muốn xóa khoản này?')) {
+        transactions.splice(index, 1);
+        try { localStorage.setItem('tth_tx_v6', JSON.stringify(transactions)); } catch(e){}
+        renderData();
+      }
+    }
+
+    function clearAllData() {
+      if (confirm('CẢNH BÁO: Xóa toàn bộ lịch sử giao dịch?')) {
+        transactions = [];
+        try { localStorage.removeItem('tth_tx_v6'); } catch(e){}
+        renderData();
+      }
+    }
+
+    function resetForm() {
+      document.getElementById('txId').value = '';
+      document.getElementById('amount').value = '';
+      document.getElementById('note').value = '';
+      document.getElementById('formTitle').innerText = "Thêm Giao Dịch Mới";
+      document.getElementById('btnCancel').classList.add('hidden');
+      setCurrentDateTimeInput();
+      setType('thu');
+    }
+
+    function drawCanvasChart(categoryTotals) {
+      var canvas = document.getElementById('expenseChart');
+      if (!canvas) return;
+      var ctx = canvas.getContext('2d');
+      var legend = document.getElementById('chartLegend');
+      
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      legend.innerHTML = '';
+
+      var chartData = [];
+      var colors = ['#0284c7', '#38bdf8', '#0d9488', '#e11d48', '#d97706', '#7c3aed'];
+      var colorIndex = 0;
+
+      for (var i = 0; i < categories.length; i++) {
+        var cat = categories[i];
+        if (categoryTotals[cat.id] && categoryTotals[cat.id] > 0) {
+          chartData.push({
+            label: cat.name,
+            value: categoryTotals[cat.id],
+            color: colors[colorIndex % colors.length]
+          });
+          colorIndex++;
+        }
+      }
+
+      var totalVal = 0;
+      for (var j = 0; j < chartData.length; j++) {
+        totalVal += chartData[j].value;
+      }
+
+      if (totalVal === 0) {
+        ctx.beginPath();
+        ctx.arc(90, 90, 68, 0, 2 * Math.PI);
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 22;
+        ctx.stroke();
+        legend.innerHTML = '<span class="text-slate-400">Chưa có dữ liệu chi</span>';
+        return;
+      }
+
+      var startAngle = -Math.PI / 2;
+      for (var k = 0; k < chartData.length; k++) {
+        var item = chartData[k];
+        var sliceAngle = (item.value / totalVal) * 2 * Math.PI;
+
+        ctx.beginPath();
+        ctx.arc(90, 90, 68, startAngle, startAngle + sliceAngle);
+        ctx.strokeStyle = item.color;
+        ctx.lineWidth = 22;
+        ctx.stroke();
+
+        startAngle += sliceAngle;
+
+        legend.innerHTML += 
+          '<div class="flex items-center gap-1.5">' +
+            '<span class="w-2.5 h-2.5 rounded-full" style="background-color: ' + item.color + '"></span>' +
+            '<span class="text-slate-600 font-medium">' + item.label + '</span>' +
+          '</div>';
+      }
+    }
+
+    function exportToWPS() {
+      if (transactions.length === 0) {
+        alert("Chưa có dữ liệu để xuất file!");
+        return;
+      }
+
+      var csvContent = "\uFEFFThời gian,Loại giao dịch,Hạng mục,Số tiền,Ghi chú\n";
+
+      for (var i = 0; i < transactions.length; i++) {
+        var item = transactions[i];
+        var typeStr = item.type === 'thu' ? 'Thu' : 'Chi';
+        var catObj = null;
+        for (var k = 0; k < categories.length; k++) {
+          if (categories[k].id === item.category) catObj = categories[k];
+        }
+        var catStr = item.type === 'thu' ? 'Thu nhập' : (catObj ? catObj.name : 'Chi phí');
+        var noteStr = '"' + (item.note || '').replace(/"/g, '""') + '"';
+        var formattedAmount = '"' + item.amount.toLocaleString('vi-VN').replace(/,/g, '.') + ' VNĐ"';
+        var dateText = formatDateTimeDisplay(item.datetime || item.date);
+        
+        csvContent += dateText + ',' + typeStr + ',' + catStr + ',' + formattedAmount + ',' + noteStr + '\n';
+      }
+
+      var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      var fileName = "ThuChi_CơĐiệnLạnhThanhTâmHiếu_" + new Date().toISOString().slice(0,10) + ".csv";
+
+      var link = document.createElement("a");
+      var url = URL.createObjectURL(blob);
+      link.setAttribute("href", url);
+      link.setAttribute("download", fileName);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function formatVND(num) {
+      return num.toLocaleString('vi-VN') + ' ₫';
+    }
+  </script>
+</body>
+</html>
